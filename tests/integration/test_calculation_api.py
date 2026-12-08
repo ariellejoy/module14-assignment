@@ -792,3 +792,32 @@ def test_delete_nonexistent_calculation(
     )
 
     assert response.status_code == 404
+
+## tests check whether an account is active
+def test_inactive_user_cannot_access_calculations(
+    client,
+    test_user,
+    auth_headers,
+    db_session
+):
+    # Deactivate the test user
+    test_user.is_active = False
+    db_session.commit()
+
+    response = client.get(
+        "/calculations",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Inactive user"
+
+def test_invalid_jwt_cannot_access_calculations(client):
+    response = client.get(
+        "/calculations",
+        headers={
+            "Authorization": "Bearer invalid-token"
+        }
+    )
+
+    assert response.status_code == 401
