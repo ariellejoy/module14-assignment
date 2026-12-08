@@ -1,5 +1,11 @@
 from app.models.user import User
 
+import pytest
+import uuid
+from uuid import uuid4
+
+from app.models.calculation import Calculation
+
 def test_register_user_success(client, db_session, fake_user_data):
 
     response = client.post(
@@ -178,3 +184,128 @@ def test_login_updates_last_login(client, db_session, test_user):
     db_session.refresh(test_user)
 
     assert test_user.last_login is not None
+
+# ==================================================
+# USER OWNERSHIP / AUTHORIZATION TESTS
+# ==================================================
+
+def test_user_cannot_read_another_users_calculation(
+    client,
+    auth_headers,
+    second_auth_headers
+):
+    # User A creates a calculation
+    create_response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    calc_id = create_response.json()["id"]
+
+    # User B attempts to retrieve User A's calculation
+    response = client.get(
+        f"/calculations/{calc_id}",
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 404
+
+def test_user_cannot_update_another_users_calculation(
+    client,
+    auth_headers,
+    second_auth_headers
+):
+    create_response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    calc_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/calculations/{calc_id}",
+        json={
+            "inputs": [100, 50]
+        },
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 404
+
+def test_user_cannot_delete_another_users_calculation(
+    client,
+    auth_headers,
+    second_auth_headers
+):
+    create_response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    calc_id = create_response.json()["id"]
+
+    response = client.delete(
+        f"/calculations/{calc_id}",
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 404
+
+    # Verify User A's calculation still exists
+    owner_response = client.get(
+        f"/calculations/{calc_id}",
+        headers=auth_headers
+    )
+
+    assert owner_response.status_code == 200
+
+def test_user_only_sees_their_own_calculations(
+    client,
+    auth_headers,
+    second_auth_headers
+):
+    # User A creates a calculation
+    client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    # User B creates a different calculation
+    client.post(
+        "/calculations",
+        json={
+            "type": "multiplication",
+            "inputs": [2, 4]
+        },
+        headers=second_auth_headers
+    )
+
+    # Retrieve User B's calculations
+    response = client.get(
+        "/calculations",
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 200
+
+    calculations = response.json()
+
+    assert len(calculations) == 1
+    assert calculations[0]["type"] == "multiplication"
+    assert calculations[0]["result"] == 8

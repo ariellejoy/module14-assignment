@@ -1,10 +1,11 @@
 # tests/integration/test_user_auth.py
 
 import pytest
-from uuid import UUID
+from uuid import UUID, uuid4
 import pydantic_core
 from sqlalchemy.exc import IntegrityError
 from app.models.user import User
+from app.models.calculation import Calculation
 
 def test_password_hashing(db_session, fake_user_data):
     """Test password hashing and verification functionality"""
@@ -194,3 +195,20 @@ def test_missing_password_registration(db_session):
     # Adjust the expected error message
     with pytest.raises(ValueError, match="Password must be at least 6 characters long"):
         User.register(db_session, test_data)
+
+def test_calculations_require_authentication(client):
+    response = client.get("/calculations")
+
+    assert response.status_code == 401
+
+
+def test_calculation_creation_requires_authentication(client):
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        }
+    )
+
+    assert response.status_code == 401

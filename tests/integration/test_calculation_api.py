@@ -1,6 +1,8 @@
-
+from uuid import uuid4
 import uuid
 import pytest
+
+from app.models.calculation import Calculation
 
 def create_test_calculation(client, auth_headers):
     """Helper function to create a calculation for integration tests."""
@@ -481,3 +483,312 @@ def test_users_only_see_their_own_calculations(client, auth_headers, second_auth
 
     assert user_b_id in user_b_ids
     assert user_a_id not in user_b_ids
+
+# ==================================================
+# 1. ADD: POST /calculations
+# ==================================================
+
+def test_create_calculation(
+    client,
+    auth_headers,
+    test_user
+):
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+
+    data = response.json()
+
+    assert data["type"] == "addition"
+    assert data["inputs"] == [10, 5]
+    assert data["result"] == 15
+    assert data["user_id"] == str(test_user.id)
+
+
+def test_create_calculation_rejects_invalid_operation(
+    client,
+    auth_headers
+):
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "exponentiation",
+            "inputs": [2, 3]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+def test_create_calculation_rejects_division_by_zero(
+    client,
+    auth_headers
+):
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "division",
+            "inputs": [10, 0]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+
+def test_create_calculation_ignores_client_user_id(
+    client,
+    auth_headers,
+    test_user,
+    second_test_user
+):
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5],
+            "user_id": str(second_test_user.id)
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+
+    # The server should assign ownership to User A,
+    # not the user ID supplied in the request.
+    assert response.json()["user_id"] == str(test_user.id)
+
+# ==================================================
+# 2. BROWSE: GET /calculations
+# ==================================================
+
+def test_list_calculations(
+    client,
+    auth_headers
+):
+    # Create first calculation
+    client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    # Create second calculation
+    client.post(
+        "/calculations",
+        json={
+            "type": "multiplication",
+            "inputs": [2, 4]
+        },
+        headers=auth_headers
+    )
+
+    response = client.get(
+        "/calculations",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    calculations = response.json()
+
+    assert len(calculations) == 2
+    assert calculations[0]["result"] == 15
+    assert calculations[1]["result"] == 8
+
+def test_list_calculations_requires_authentication(client):
+    response = client.get("/calculations")
+
+    assert response.status_code == 401
+
+# ==================================================
+# 3. READ: GET /calculations/{calc_id}
+# ==================================================
+
+def test_get_calculation(
+    client,
+    auth_headers
+):
+    create_response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    calc_id = create_response.json()["id"]
+
+    response = client.get(
+        f"/calculations/{calc_id}",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["id"] == calc_id
+    assert data["type"] == "addition"
+    assert data["inputs"] == [10, 5]
+    assert data["result"] == 15
+
+def test_get_nonexistent_calculation(
+    client,
+    auth_headers
+):
+    missing_id = str(uuid4())
+
+    response = client.get(
+        f"/calculations/{missing_id}",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 404
+
+
+def test_get_calculation_with_invalid_id(
+    client,
+    auth_headers
+):
+    response = client.get(
+        "/calculations/not-a-valid-uuid",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+# ==================================================
+# 4. EDIT: PUT /calculations/{calc_id}
+# ==================================================
+
+def test_update_calculation(
+    client,
+    auth_headers
+):
+    create_response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    calc_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/calculations/{calc_id}",
+        json={
+            "inputs": [20, 5]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["id"] == calc_id
+    assert data["inputs"] == [20, 5]
+    assert data["result"] == 25
+
+def test_update_nonexistent_calculation(
+    client,
+    auth_headers
+):
+    missing_id = str(uuid4())
+
+    response = client.put(
+        f"/calculations/{missing_id}",
+        json={
+            "inputs": [20, 5]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_calculation_rejects_invalid_inputs(
+    client,
+    auth_headers
+):
+    create_response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    calc_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/calculations/{calc_id}",
+        json={
+            "inputs": [10]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+# ==================================================
+# 5. DELETE: DELETE /calculations/{calc_id}
+# ==================================================
+
+def test_delete_calculation(
+    client,
+    auth_headers
+):
+    create_response = client.post(
+        "/calculations",
+        json={
+            "type": "addition",
+            "inputs": [10, 5]
+        },
+        headers=auth_headers
+    )
+
+    calc_id = create_response.json()["id"]
+
+    response = client.delete(
+        f"/calculations/{calc_id}",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 204
+
+    # Verify the calculation was deleted
+    get_response = client.get(
+        f"/calculations/{calc_id}",
+        headers=auth_headers
+    )
+
+    assert get_response.status_code == 404
+
+def test_delete_nonexistent_calculation(
+    client,
+    auth_headers
+):
+    missing_id = str(uuid4())
+
+    response = client.delete(
+        f"/calculations/{missing_id}",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 404
