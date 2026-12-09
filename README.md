@@ -1,10 +1,7 @@
-This code for the Module 13 - Assignment builds on the code used for the last module. Changes and additions have been made to meet the requirements for this current assignment.
+This code for the Module 14 - Assignment builds on the code used for the last module. Changes and additions have been made to meet the requirements for this current assignment.
 
-# How to run tests locally 
-Changes and additions were made to the testing suite to ensure ample amount of coverage for the added Calculation model and schema, as well as for updated packages and dependencies based on security scans in GitHub Actions. Existing test cases were also updated to account for changes made across the code for cleanup and standardization across the app.
-
-In order to run tests, a user will need to ensure that they are running the project in a virtual environment and all requirements + dependencies have been added. 
-
+# How to run the application
+In order to run the application, you will have to ensure that you have the proper virtual environment running. See the below instructions to do so: 
 To add a virtual environment, enter the following in the terminal: 
 
 FOR MAC (what I used)-
@@ -15,8 +12,6 @@ FOR WINDOWS-
 ```
 python -m venv venv 
 ```
-
-*Interesting note: as I was running through the assignment, I generally would run into issues with getting my requirements file to install as expected. A workaround that I used was running python**3.12** instead of python3 when adding a virtual environment to start off with*
 
 To run the virtual environment: 
 
@@ -37,6 +32,27 @@ pip install -r requirements.txt
 ```
 pip install --upgrade pip 
 ```
+
+Once your virtual environment is running, you must ensure that your docker containers are running. Enter the following in the terminal to startup the containers: 
+```
+docker compose up --build
+```
+
+Confirm that your docker containers have started up accordingly. 
+
+Once your repo is up and running, navigate to *localhost:8000* to reach the web application as it stands. Once the app has loaded, a user should be able to navigate through the different pieces of the application, including: 
+
+- logging in
+- registering for the app
+- creating calculations
+- viewing and editing calculations
+- deleting calculations
+- logging out when done
+
+# How to run tests locally 
+Changes and additions were made to the testing suite to ensure ample amount of coverage for the added Calculation model and schema, as well as for updated packages and dependencies based on security scans in GitHub Actions. Existing test cases were also updated to account for changes made across the code for cleanup and standardization across the app.
+
+In order to run tests, a user will need to ensure that they are running the project in a virtual environment and all requirements + dependencies have been added. See the above instructions under *How to run the application* to add and run the venv.
 
 To run the e2e, integration, and unit tests, enter the following in the terminal: 
 ```
@@ -85,4 +101,4 @@ This can be used to:
 3. Validate the responses using the status codes, response payloads, and error messages - these can be compared the the expected results that are displayed and/or knowledge of the codebase
 
 ## Link to Docker Hub: 
-https://hub.docker.com/repository/docker/ariellejoy/module13-assignment/general
+https://hub.docker.com/repository/docker/ariellejoy/module14-assignment/general
