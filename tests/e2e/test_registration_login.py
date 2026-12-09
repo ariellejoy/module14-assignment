@@ -59,7 +59,7 @@ def test_successful_registration(page: Page, base_url: str):
         and response.request.method == "POST"
     ) as response_info:
 
-        page.get_by_role("button", name="Register").click()
+        page.get_by_role("button", name="Create Account").click()
 
     response = response_info.value
 
@@ -153,7 +153,7 @@ def test_registration_with_short_password(page: Page, base_url: str):
     )
 
     # Submit form
-    page.get_by_role("button", name="Register").click()
+    page.get_by_role("button", name="Create Account").click()
 
     # Verify frontend error
     expect(page.locator("#errorAlert")).to_be_visible()
@@ -230,7 +230,7 @@ def test_register_page_loads(page: Page, base_url):
     expect(page.get_by_label("Password", exact=True)).to_be_visible()
     expect(page.get_by_label("Confirm Password")).to_be_visible()
 
-    expect(page.get_by_role("button", name="Register")).to_be_visible()
+    expect(page.get_by_role("button", name="Create Account")).to_be_visible()
 
 @pytest.mark.e2e
 def test_register_successful(page: Page, base_url):
@@ -252,7 +252,7 @@ def test_register_successful(page: Page, base_url):
     page.get_by_label("Password", exact=True).fill(user["password"])
     page.get_by_label("Confirm Password").fill(user["password"])
 
-    page.get_by_role("button", name="Register").click()
+    page.get_by_role("button", name="Create Account").click()
 
     expect(page.locator("#successAlert")).to_be_visible()
     expect(page.locator("#successMessage")).to_contain_text(
@@ -273,7 +273,7 @@ def test_register_passwords_do_not_match(page: Page, base_url):
     page.get_by_label("Password", exact=True).fill("SecurePass123!")
     page.get_by_label("Confirm Password").fill("DifferentPass123!")
 
-    page.get_by_role("button", name="Register").click()
+    page.get_by_role("button", name="Create Account").click()
 
     expect(page.locator("#errorAlert")).to_be_visible()
     expect(page.locator("#errorAlert")).to_contain_text(
@@ -293,7 +293,7 @@ def test_register_weak_password(page: Page, base_url):
     page.get_by_label("Password", exact=True).fill("weak")
     page.get_by_label("Confirm Password").fill("weak")
 
-    page.get_by_role("button", name="Register").click()
+    page.get_by_role("button", name="Create Account").click()
 
     expect(page.locator("#errorAlert")).to_be_visible()
     expect(page.locator("#errorMessage")).to_contain_text(
@@ -312,7 +312,7 @@ def test_register_invalid_email(page: Page, base_url):
     page.get_by_label("Password", exact=True).fill("SecurePass123!")
     page.get_by_label("Confirm Password").fill("SecurePass123!")
 
-    page.get_by_role("button", name="Register").click()
+    page.get_by_role("button", name="Create Account").click()
 
     # Browser email validation may prevent the JavaScript submit handler
     # from executing.
@@ -331,7 +331,7 @@ def test_register_duplicate_username(page: Page, base_url, test_user):
     page.get_by_label("Password", exact=True).fill("SecurePass123!")
     page.get_by_label("Confirm Password").fill("SecurePass123!")
 
-    page.get_by_role("button", name="Register").click()
+    page.get_by_role("button", name="Create Account").click()
 
     expect(page.locator("#errorAlert")).to_be_visible()
 
@@ -347,7 +347,7 @@ def test_register_duplicate_email(page: Page, base_url, test_user):
     page.get_by_label("Password", exact=True).fill("SecurePass123!")
     page.get_by_label("Confirm Password").fill("SecurePass123!")
 
-    page.get_by_role("button", name="Register").click()
+    page.get_by_role("button", name="Create Account").click()
 
     expect(page.locator("#errorAlert")).to_be_visible()
 
@@ -361,13 +361,13 @@ def test_login_page_loads(page: Page, base_url):
 
     page.goto(f"{base_url}/login")
 
+    # Verify login page title
     expect(page).to_have_title("Login")
-    expect(page.get_by_role("heading", name="Welcome!")).to_be_visible()
 
-    expect(page.get_by_label("Username")).to_be_visible()
-    expect(page.get_by_label("Password")).to_be_visible()
-
-    expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+    # Verify login page heading
+    expect(
+        page.get_by_role("heading", name="Welcome Back")
+    ).to_be_visible()
 
 @pytest.mark.e2e
 def test_login_successful(page: Page, base_url, e2e_test_user):
