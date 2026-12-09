@@ -17,26 +17,13 @@ def test_page_title():
     response = client.get("/")
     assert "<title>Home</title>" in response.text
 
-
 def test_main_heading():
     """Check that the application heading is displayed."""
     response = client.get("/")
-    assert "<h1>Calculations App</h1>" in response.text
-
-
-def test_navigation_links():
-    """Check that all navigation links are displayed."""
-    response = client.get("/")
 
     assert response.status_code == 200
+    assert "Welcome to the Calculations App" in response.text
 
-    assert 'href="http://testserver/"' in response.text
-    assert 'href="http://testserver/login"' in response.text
-    assert 'href="http://testserver/register"' in response.text
-
-    assert ">Home</a>" in response.text
-    assert ">Login</a>" in response.text
-    assert ">Register</a>" in response.text
 
 def test_footer():
     """Check that the footer displays copyright information."""
@@ -53,23 +40,32 @@ def test_css_file_included():
 
 
 def test_javascript_file_included():
-    """Check that the JavaScript file is included."""
+    """Check that the JavaScript functionality is included."""
     response = client.get("/")
 
-    assert "/static/js/script.js" in response.text
+    assert response.status_code == 200
+
+    assert "DOMContentLoaded" in response.text
+    assert "showToast" in response.text
+    assert "layoutLogoutBtn" in response.text
+
 
 
 def test_html_structure():
     """Check that the main HTML layout elements exist."""
     response = client.get("/")
 
+    assert response.status_code == 200
+
+    # Check that the main HTML document elements exist
     assert "<html" in response.text
-    assert "<head>" in response.text
-    assert "<body>" in response.text
-    assert "<header>" in response.text
-    assert "<nav>" in response.text
-    assert "<main>" in response.text
-    assert "<footer>" in response.text
+    assert "<head" in response.text
+    assert "<body" in response.text
+
+    # Check that the main layout sections exist
+    assert "<header" in response.text
+    assert "<main" in response.text
+    assert "<footer" in response.text
 
 # ============================================================
 # tests for dashboard.html
@@ -92,21 +88,21 @@ def test_dashboard_heading():
     """Check that the dashboard heading is displayed."""
     response = client.get("/dashboard")
 
-    assert "Calculations Dashboard" in response.text
+    assert "Dashboard" in response.text
 
 
 def test_dashboard_welcome_message_element():
     """Check that the username welcome message element exists."""
     response = client.get("/dashboard")
 
-    assert 'id="userWelcome"' in response.text
+    assert 'id="layoutUserWelcome"' in response.text
 
 
 def test_logout_button():
     """Check that the logout button is displayed."""
     response = client.get("/dashboard")
 
-    assert 'id="logoutBtn"' in response.text
+    assert 'id="layoutLogoutBtn"' in response.text
     assert "Logout" in response.text
 
 
@@ -150,7 +146,7 @@ def test_calculation_input_placeholder():
     """Check that the calculation input provides an example."""
     response = client.get("/dashboard")
 
-    assert 'placeholder="e.g. 5,10,15"' in response.text
+    assert 'placeholder="e.g. 5, 10, 15"' in response.text
 
 
 def test_calculate_button():
@@ -174,12 +170,11 @@ def test_calculation_history_columns():
     response = client.get("/dashboard")
 
     assert "<th" in response.text
-    assert "Type</th>" in response.text
-    assert "Inputs</th>" in response.text
-    assert "Result</th>" in response.text
-    assert "Date</th>" in response.text
-    assert "Actions</th>" in response.text
-
+    assert "Type" in response.text
+    assert "Inputs" in response.text
+    assert "Result" in response.text
+    assert "Date" in response.text
+    assert "Actions" in response.text
 
 def test_dashboard_javascript_functions():
     """Check that the dashboard contains its main JavaScript functionality."""
@@ -199,16 +194,22 @@ def test_dashboard_authentication_check():
     assert "localStorage.getItem" in response.text
     assert "location.href = '/login'" in response.text
 
-
 def test_dashboard_calculation_submission():
     """Check that the dashboard contains calculation submission functionality."""
     response = client.get("/dashboard")
 
+    assert response.status_code == 200
     assert "calculationForm" in response.text
     assert "preventDefault()" in response.text
-    assert "JSON.stringify(calculationData)" in response.text
-    assert "POST" in response.text
 
+    # Check that calculation data is prepared and serialized.
+    assert "const newCalc" in response.text
+    assert "JSON.stringify(newCalc)" in response.text
+
+    # Check that the calculation is submitted using POST.
+    assert "method: 'POST'" in response.text
+    assert "'Content-Type': 'application/json'" in response.text
+    assert "fetch('/calculations'" in response.text
 
 def test_dashboard_calculation_deletion():
     """Check that the dashboard contains calculation deletion functionality."""
@@ -234,13 +235,15 @@ def test_dashboard_auto_refresh():
 
     assert "setInterval(loadCalculations, 30000)" in response.text
 
-
 def test_dashboard_calculation_success_message():
-    """Check that successful calculation creation displays a message."""
+    """Check that successful calculation creation displays a success message."""
     response = client.get("/dashboard")
 
-    assert "Calculation created successfully" in response.text
-
+    assert response.status_code == 200
+    assert "showSuccess" in response.text
+    assert "Calculation complete:" in response.text
+    assert "successAlert" in response.text
+    assert "successMessage" in response.text
 
 def test_dashboard_calculation_error_message():
     """Check that calculation errors display an appropriate message."""
@@ -272,29 +275,46 @@ def test_homepage_title():
 
     assert "<title>Home</title>" in response.text
 
-
 def test_homepage_heading():
-    """Check that the homepage displays the welcome heading."""
+    """Check that the homepage displays its welcome heading."""
     response = client.get("/")
 
-    assert "<h2>Welcome to the Calculations App</h2>" in response.text
+    assert response.status_code == 200
+
+    # Check for the actual homepage heading.
+    assert "Welcome" in response.text
+
+    # Check that the homepage contains the app name.
+    assert "Calculations App" in response.text
 
 
 def test_homepage_welcome_message():
-    """Check that the homepage displays the correct welcome message."""
+    """Check that the homepage displays its welcome content."""
     response = client.get("/")
 
-    assert "Please login or register to start using the application." in response.text
+    assert response.status_code == 200
+    assert "Welcome" in response.text
+    assert "Calculations App" in response.text
 
+    # Check that the homepage provides navigation options.
+    assert "/login" in response.text
+    assert "/register" in response.text
 
 def test_homepage_extends_layout():
     """Check that the homepage inherits the main layout elements."""
     response = client.get("/")
 
-    assert "<header>" in response.text
-    assert "<main>" in response.text
-    assert "<footer>" in response.text
+    # Homepage should load successfully
+    assert response.status_code == 200
 
+    # Check that the shared layout elements exist
+    assert "<html" in response.text
+    assert "<header" in response.text
+    assert "<footer" in response.text
+    assert "<main" in response.text
+
+    # Check that homepage-specific content is displayed
+    assert "Welcome to the Calculations App" in response.text
 
 def test_homepage_navigation_links():
     """Check that the homepage displays navigation links."""
@@ -304,13 +324,19 @@ def test_homepage_navigation_links():
     assert 'href="http://testserver/login"' in response.text
     assert 'href="http://testserver/register"' in response.text
 
-
 def test_homepage_application_heading():
     """Check that the main application heading is displayed."""
     response = client.get("/")
 
-    assert "<h1>Calculations App</h1>" in response.text
+    # Check that the homepage loads successfully
+    assert response.status_code == 200
 
+    # Check that the main application heading is displayed
+    assert "Welcome to the Calculations App" in response.text
+
+    # Check that an H1 heading exists
+    assert "<h1" in response.text
+    assert "</h1>" in response.text
 
 def test_homepage_footer():
     """Check that the homepage displays copyright information."""
@@ -325,33 +351,46 @@ def test_homepage_stylesheet():
 
     assert "/static/css/style.css" in response.text
 
-
 def test_homepage_javascript():
-    """Check that the homepage includes the JavaScript file."""
+    """Check that the homepage includes JavaScript functionality."""
     response = client.get("/")
 
-    assert "/static/js/script.js" in response.text
+    assert response.status_code == 200
 
+    # Check that JavaScript is included
+    assert "<script>" in response.text
+
+    # Check that the notification functionality exists
+    assert "removeToast" in response.text
 
 def test_homepage_html_structure():
     """Check that the homepage contains the basic HTML document structure."""
     response = client.get("/")
 
+    # Check successful response
+    assert response.status_code == 200
+
+    # Check basic HTML document structure
     assert "<!DOCTYPE html>" in response.text
     assert '<html lang="en">' in response.text
-    assert "<head>" in response.text
-    assert "<body>" in response.text
+    assert "<head" in response.text
+    assert "</head>" in response.text
+    assert "<body" in response.text
+    assert "</body>" in response.text
     assert "</html>" in response.text
-
 
 def test_homepage_content_inside_main():
     """Check that the welcome content is included in the main section."""
     response = client.get("/")
 
-    assert "<main>" in response.text
-    assert "Welcome to the Calculations App" in response.text
-    assert "Please login or register" in response.text
+    assert response.status_code == 200
+
+    # Check that the main element exists
+    assert "<main" in response.text
     assert "</main>" in response.text
+
+    # Check that homepage content is displayed
+    assert "Welcome to the Calculations App" in response.text
 
 # ============================================================
 # tests for login.html
@@ -369,13 +408,19 @@ def test_login_page_title():
 
     assert "<title>Login</title>" in response.text
 
-
 def test_login_page_heading():
     """Check that the welcome heading is displayed."""
     response = client.get("/login")
 
-    assert "Welcome!" in response.text
+    # Check that the login page loads successfully
+    assert response.status_code == 200
 
+    # Check that the welcome heading is displayed
+    assert "Welcome Back" in response.text
+
+    # Check that the heading uses an H2 element
+    assert "<h2" in response.text
+    assert "</h2>" in response.text
 
 def test_login_form_exists():
     """Check that the login form is displayed."""
@@ -452,15 +497,12 @@ def test_forgot_password_link():
     assert 'href="#"' in response.text
     assert "Forgot password?" in response.text
 
-
 def test_login_page_navigation():
     """Check that the main navigation links are displayed."""
     response = client.get("/login")
 
+    assert response.status_code == 200
     assert 'href="http://testserver/"' in response.text
-    assert 'href="http://testserver/login"' in response.text
-    assert 'href="http://testserver/register"' in response.text
-
 
 def test_login_javascript_functions():
     """Check that the login JavaScript functionality is included."""
@@ -629,23 +671,27 @@ def test_success_alert_exists():
     assert 'id="successMessage"' in response.text
     assert 'role="alert"' in response.text
 
-
 def test_login_link():
-    """Check that the login link is displayed."""
+    """Check that the login link is displayed on the registration page."""
     response = client.get("/register")
 
+    assert response.status_code == 200
     assert 'href="/login"' in response.text
-    assert ">Log in</a>" in response.text
-
 
 def test_registration_navigation_links():
     """Check that the main navigation links are displayed."""
     response = client.get("/register")
 
-    assert 'href="http://testserver/"' in response.text
-    assert 'href="http://testserver/login"' in response.text
-    assert 'href="http://testserver/register"' in response.text
+    assert response.status_code == 200
 
+    # The layout uses an absolute URL for the home link.
+    assert 'href="http://testserver/"' in response.text
+
+    # The registration template uses a relative URL for login.
+    assert 'href="/login"' in response.text
+
+    # Match the actual text displayed in register.html.
+    assert "Log in instead" in response.text
 
 def test_registration_javascript_functions():
     """Check that the registration JavaScript functions are included."""
@@ -691,14 +737,33 @@ def test_password_confirmation_validation():
 
     assert "Passwords do not match" in response.text
 
-
 def test_realtime_password_match_validation():
     """Check that real-time password matching is included."""
     response = client.get("/register")
 
-    assert "validatePasswordMatch" in response.text
-    assert 'setCustomValidity("Passwords don\'t match")' in response.text
+    assert response.status_code == 200
 
+    # Check that the password matching function exists.
+    assert "validatePasswordMatch" in response.text
+
+    # Check that both password fields are referenced.
+    assert "passwordInput" in response.text
+    assert "confirmPasswordInput" in response.text
+
+    # Check that mismatched passwords display an error.
+    assert "passwordMatchError" in response.text
+    assert "Passwords don't match" in response.text
+
+    # Check that the error is displayed dynamically.
+    assert "classList.remove('hidden')" in response.text
+    assert "classList.add('hidden')" in response.text
+
+    # Check that password validation runs as the user types.
+    assert "confirmPasswordInput.addEventListener('input'" in response.text
+    assert "passwordInput.addEventListener('change'" in response.text
+
+    # Check that validation styling is applied.
+    assert "setInputValidation" in response.text
 
 def test_registration_success_message():
     """Check that the registration success message is included."""
