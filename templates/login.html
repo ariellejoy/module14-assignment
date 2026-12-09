@@ -159,6 +159,38 @@ document.addEventListener('DOMContentLoaded', function() { // wait until page ha
     }
     // both functions scroll the page to the relevant alert as needed
 
+    // Extract readable error messages from backend responses
+    function getErrorMessage(data) {
+      const detail = data?.detail;
+
+      // FastAPI returns a string for some application errors
+      if (typeof detail === 'string') {
+        return detail;
+      }
+
+      // FastAPI validation errors are commonly arrays of objects
+      if (Array.isArray(detail)) {
+        return detail.map(err => {
+            const field = Array.isArray(err.loc)
+                ? err.loc.slice(1).join('.')
+                : '';
+
+            const message = err.msg || 'Invalid input';
+
+            return field
+                ? `${field}: ${message}`
+                : message;
+        }).join('\n');
+      }
+
+      // Handle other backend error formats
+      if (typeof data?.message === 'string') {
+        return data.message;
+      }
+
+      return 'Login failed. Please check your credentials and try again.';
+}
+
     // storing authentication tokens - IMPORTANT
     function storeTokens(tokenData) {
         localStorage.setItem('access_token', tokenData.access_token);
@@ -215,7 +247,7 @@ document.addEventListener('DOMContentLoaded', function() { // wait until page ha
             const data = await response.json(); // read response from backend
 
             if (!response.ok) {
-                throw new Error(data.detail || 'Login failed');
+                throw new Error(getErrorMessage(data));
             }
 
             // Store tokens and user data
