@@ -89,6 +89,40 @@ def register_page(request: Request):
 def dashboard_page(request: Request):
     return templates.TemplateResponse("dashboard.html", {"request": request})
 
+@app.get("/dashboard/view/{calc_id}", response_class=HTMLResponse, tags=["web"])
+def view_calculation_page(request: Request, calc_id: str):
+    """
+    Page for viewing a single calculation (Read).
+    
+    Part of the BREAD (Browse, Read, Edit, Add, Delete) pattern:
+    - This is the Read page
+    
+    Args:
+        request: The FastAPI request object (required by Jinja2)
+        calc_id: UUID of the calculation to view
+        
+    Returns:
+        HTMLResponse: Rendered template with calculation ID passed to frontend
+    """
+    return templates.TemplateResponse("view_calculation.html", {"request": request, "calc_id": calc_id})
+
+@app.get("/dashboard/edit/{calc_id}", response_class=HTMLResponse, tags=["web"])
+def edit_calculation_page(request: Request, calc_id: str):
+    """
+    Page for editing a calculation (Update).
+    
+    Part of the BREAD (Browse, Read, Edit, Add, Delete) pattern:
+    - This is the Edit page
+    
+    Args:
+        request: The FastAPI request object (required by Jinja2)
+        calc_id: UUID of the calculation to edit
+        
+    Returns:
+        HTMLResponse: Rendered template with calculation ID passed to frontend
+    """
+    return templates.TemplateResponse("edit_calculation.html", {"request": request, "calc_id": calc_id})
+
 # ------------------------------------------------------------------------------
 # Health Endpoint
 # ------------------------------------------------------------------------------
