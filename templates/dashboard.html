@@ -239,21 +239,21 @@ document.addEventListener('DOMContentLoaded', function() { // JS initialization,
   const layoutWelcome = document.getElementById('layoutUserWelcome'); // finds the HTML element with the id
   if (layoutWelcome) layoutWelcome.textContent = `Welcome, ${username}!`; // changes text displayed in the element
 
-  // Attach logout logic - makes logout button functional
-  // finds logout button in HTML
-  // attaches click event listener
-  // when clicked, displays confirm message
-  // if user clicks ok, clears local storage
-  // redirects user to login page
-  const layoutLogoutBtn = document.getElementById('layoutLogoutBtn');
-  if (layoutLogoutBtn) {
-    layoutLogoutBtn.addEventListener('click', () => {
-      if (confirm('Are you sure you want to logout?')) {
-        localStorage.clear(); // removes all items from storage, not just the authentication token
-        window.location.href = '/login'; // redirects to the login page
-      }
-    });
-  } // confirm prevents accidental logouts by asking the user to confirm their decision
+  // // Attach logout logic - makes logout button functional
+  // // finds logout button in HTML
+  // // attaches click event listener
+  // // when clicked, displays confirm message
+  // // if user clicks ok, clears local storage
+  // // redirects user to login page
+  // const layoutLogoutBtn = document.getElementById('layoutLogoutBtn');
+  // if (layoutLogoutBtn) {
+  //   layoutLogoutBtn.addEventListener('click', () => {
+  //     if (confirm('Are you sure you want to logout?')) {
+  //       localStorage.clear(); // removes all items from storage, not just the authentication token
+  //       window.location.href = '/login'; // redirects to the login page
+  //     }
+  //   });
+  // } // confirm prevents accidental logouts by asking the user to confirm their decision
 
   // Alert helper functions - displays the error and success notifs
   // error function: 
@@ -549,16 +549,40 @@ document.addEventListener('DOMContentLoaded', function() { // JS initialization,
       
       // handling errors
       // if user's authentication is expired/invalid, clears storage and redirects to login
+      // Handling errors
       if (!response.ok) {
+
+        // Handle expired or invalid authentication
         if (response.status === 401) {
           localStorage.clear();
           window.location.href = '/login';
           return;
         }
-        // other errors
+
+        // Retrieve error details from backend
         const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to create calculation');
-      } // if the server returns an error, the app attemps to retrieve error details and display
+
+        let errorMessage = 'Failed to create calculation';
+
+        // Handle standard FastAPI string errors
+        if (typeof errorData.detail === 'string') {
+          errorMessage = errorData.detail;
+        }
+
+       // Handle FastAPI validation errors (422)
+        else if (Array.isArray(errorData.detail)) {
+          errorMessage = errorData.detail
+            .map(err => {
+                const field = err.loc?.slice(1).join('.');
+                return field
+                    ? `${field}: ${err.msg}`
+                    : err.msg;
+            })
+            .join('; ');
+        }
+
+        throw new Error(errorMessage);
+      }
       
       // Get the created calculation data
       const result = await response.json();
